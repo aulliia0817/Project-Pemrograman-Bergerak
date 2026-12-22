@@ -19,10 +19,20 @@ jobs:
       - run: flutter create . --platforms=android --project-name splitmate
       - name: Izin internet untuk font Inter
         run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Aturan R8 untuk ML Kit
+        run: |
+          {
+            echo "-dontwarn com.google.mlkit.vision.text.chinese.**"
+            echo "-dontwarn com.google.mlkit.vision.text.devanagari.**"
+            echo "-dontwarn com.google.mlkit.vision.text.japanese.**"
+            echo "-dontwarn com.google.mlkit.vision.text.korean.**"
+          } > android/app/proguard-rules.pro
+          F=$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -n1)
+          printf '\nandroid {\n    buildTypes {\n        release {\n            proguardFiles("proguard-rules.pro")\n        }\n    }\n}\n' >> "$F"
       - run: flutter pub get
       - run: flutter analyze
         continue-on-error: true
-      - run: flutter build apk --release --no-shrink
+      - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: splitmate-apk
