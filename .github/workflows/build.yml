@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -29,6 +29,20 @@ jobs:
           } > android/app/proguard-rules.pro
           F=$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -n1)
           printf '\nandroid {\n    buildTypes {\n        release {\n            proguardFiles("proguard-rules.pro")\n        }\n    }\n}\n' >> "$F"
+      - name: Matikan lint release (crash bug lint)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/no-lint.gradle <<'EOF'
+          allprojects { p ->
+            p.afterEvaluate {
+              def a = p.extensions.findByName('android')
+              if (a != null) {
+                a.lint.checkReleaseBuilds = false
+                a.lint.abortOnError = false
+              }
+            }
+          }
+          EOF
       - run: flutter pub get
       - run: flutter analyze
         continue-on-error: true
